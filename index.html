@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hamro Bajar — हाम्रो बजार</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800&family=Inter:wght@300;400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<style>
+:root{
+  --g1:#071f12;--g2:#0a3d20;--g3:#126633;--g4:#1a9e54;--g5:#3dd68c;
+  --amber:#f5a623;--amber2:#e8940d;--red:#ff4757;
+  --surf:#fff;--surf2:#f4f7f5;--surf3:#e8f2ec;
+  --bdr:rgba(0,0,0,0.08);--text:#111;--text2:#555;--text3:#999;
+  --r:14px;--sh:0 4px 20px rgba(0,0,0,0.07);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',sans-serif;background:var(--surf2);color:var(--text);min-height:100vh}
+
+/* MESH BACKGROUND */
+body::before{
+  content:'';position:fixed;inset:0;
+  background:
+    radial-gradient(ellipse 90% 70% at -5% -10%,rgba(18,102,51,.15) 0%,transparent 55%),
+    radial-gradient(ellipse 70% 60% at 105% 105%,rgba(245,166,35,.12) 0%,transparent 55%),
+    radial-gradient(ellipse 60% 50% at 55% 40%,rgba(26,158,84,.07) 0%,transparent 65%),
+    repeating-linear-gradient(45deg,transparent,transparent 40px,rgba(26,158,84,.018) 40px,rgba(26,158,84,.018) 41px),
+    repeating-linear-gradient(-45deg,transparent,transparent 40px,rgba(26,158,84,.014) 40px,rgba(26,158,84,.014) 41px);
+  pointer-events:none;z-index:0
+}
+body>*{position:relative;z-index:1}
+
+/* NAV */
+nav{
+  background:linear-gradient(135deg,var(--g1) 0%,var(--g2) 55%,#0c4a26 100%);
+  height:66px;display:flex;align-items:center;padding:0 1.5rem;gap:12px;
+  position:sticky;top:0;z-index:200;
+  border-bottom:1px solid rgba(255,255,255,0.06);
+  box-shadow:0 2px 20px rgba(0,0,0,0.3)
+}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;flex-shrink:0}
+.logo-box{
+  width:40px;height:40px;background:linear-gradient(135deg,var(--amber),#e07800);
+  border-radius:12px;display:flex;align-items:center;justify-content:center;
+  font-size:1.3rem;box-shadow:0 3px 12px rgba(245,166,35,.45);flex-shrink:0
+}
+.logo-text strong{font-family:'Baloo 2',cursive;font-size:1.2rem;font-weight:800;color:#fff;display:block;line-height:1;letter-spacing:-.3px}
+.logo-text small{font-family:'Noto Sans Devanagari',sans-serif;font-size:.62rem;color:rgba(255,255,255,.5);line-height:1}
+.nav-search{
+  flex:1;max-width:440px;display:flex;align-items:center;
+  background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);
+  border-radius:10px;padding:0 12px;transition:border .2s
+}
+.nav-search:focus-within{border-color:rgba(255,255,255,.28)}
+.nav-search svg{color:rgba(255,255,255,.4);flex-shrink:0}
+.nav-search input{flex:1;background:none;border:none;outline:none;color:#fff;font-size:.88rem;padding:10px 8px;font-family:'Inter',sans-serif}
+.nav-search input::placeholder{color:rgba(255,255,255,.38)}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:7px}
+.nav-user{display:flex;align-items:center;gap:8px;font-size:.82rem;color:rgba(255,255,255,.8)}
+.avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--g3),var(--g4));display:flex;align-items:center;justify-content:center;font-size:.78rem;font-weight:700;color:#fff;border:2px solid rgba(255,255,255,.18);flex-shrink:0}
+.nbtn{display:flex;align-items:center;gap:6px;padding:8px 13px;border-radius:9px;border:none;cursor:pointer;font-size:.83rem;font-weight:500;font-family:'Inter',sans-serif;transition:all .15s}
+.nbtn-ghost{background:rgba(255,255,255,.1);color:#fff}
+.nbtn-ghost:hover{background:rgba(255,255,255,.18)}
+.nbtn-amber{background:linear-gradient(135deg,var(--amber),#e07800);color:#1a0800;font-weight:700;box-shadow:0 2px 10px rgba(245,166,35,.35)}
+.nbtn-amber:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.cc{background:var(--red);color:#fff;font-size:.62rem;font-weight:800;border-radius:99px;padding:1px 5px;min-width:16px;text-align:center}
+
+/* CATS */
+.cats-bar{background:var(--surf);border-bottom:1px solid var(--bdr);position:sticky;top:66px;z-index:100}
+.cats-inner{max-width:1200px;margin:0 auto;padding:9px 1.5rem;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.cats-inner::-webkit-scrollbar{display:none}
+.cat{display:flex;align-items:center;gap:5px;padding:7px 15px;border-radius:99px;border:1.5px solid var(--bdr);font-size:.81rem;font-weight:500;cursor:pointer;white-space:nowrap;background:var(--surf);color:var(--text2);transition:all .15s}
+.cat:hover,.cat.active{background:var(--surf3);border-color:var(--g3);color:var(--g2)}
+
+/* HERO */
+.hero{max-width:1200px;margin:0 auto;padding:1.5rem 1.5rem 1rem;display:grid;grid-template-columns:1fr 310px;gap:12px}
+.hero-main{
+  background:linear-gradient(140deg,var(--g1) 0%,#0d4526 45%,var(--g3) 100%);
+  border-radius:20px;padding:2.2rem 2rem;position:relative;overflow:hidden;
+  min-height:210px;display:flex;flex-direction:column;justify-content:center
+}
+.hero-main::before{content:'🛒';position:absolute;right:-15px;bottom:-25px;font-size:9rem;opacity:.07;pointer-events:none}
+.hero-main::after{content:'';position:absolute;top:-80px;right:-80px;width:240px;height:240px;background:radial-gradient(circle,rgba(61,214,140,.2) 0%,transparent 70%);border-radius:50%}
+.htag{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);color:var(--g5);font-size:.72rem;font-weight:600;padding:4px 12px;border-radius:99px;margin-bottom:10px;letter-spacing:.4px;width:fit-content}
+.hero-main h1{font-family:'Baloo 2',cursive;font-size:2.2rem;font-weight:800;color:#fff;line-height:1.1;margin-bottom:7px}
+.hero-main h1 em{color:var(--amber);font-style:normal}
+.hero-main p{color:rgba(255,255,255,.68);font-size:.88rem;line-height:1.55;max-width:360px}
+.hstats{display:flex;gap:8px;margin-top:18px}
+.hst{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.11);border-radius:10px;padding:9px 14px;text-align:center}
+.hst .n{font-family:'Baloo 2',cursive;font-size:1.25rem;font-weight:800;color:var(--amber)}
+.hst .l{font-size:.65rem;color:rgba(255,255,255,.55)}
+.hero-side{display:flex;flex-direction:column;gap:10px}
+.hero-card{background:var(--surf);border-radius:16px;border:1px solid var(--bdr);padding:1.1rem;display:flex;align-items:center;gap:11px;flex:1;box-shadow:var(--sh);cursor:pointer;transition:transform .15s}
+.hero-card:hover{transform:translateY(-2px)}
+.hci{width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0}
+.hci.g{background:#d4f5e5}.hci.a{background:#fff0cc}
+.hct strong{font-size:.9rem;font-weight:700;display:block}
+.hct span{font-size:.76rem;color:var(--text3)}
+
+/* CONTENT */
+.content{max-width:1200px;margin:0 auto;padding:0 1.5rem 3rem}
+.sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;margin-top:2rem}
+.sec-title{font-family:'Baloo 2',cursive;font-size:1.25rem;font-weight:700}
+.sec-title span{color:var(--g3)}
+
+/* PRODUCT GRID */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(188px,1fr));gap:13px}
+.pcard{background:var(--surf);border-radius:var(--r);border:1px solid var(--bdr);overflow:hidden;transition:transform .2s,box-shadow .2s;position:relative}
+.pcard:hover{transform:translateY(-4px);box-shadow:0 14px 36px rgba(0,0,0,.11)}
+.pcard-img{width:100%;aspect-ratio:1;background:linear-gradient(135deg,#edf6f1,#e0f0e8);display:flex;align-items:center;justify-content:center;font-size:3.8rem;position:relative}
+.pb{position:absolute;top:8px;left:8px;font-size:.63rem;font-weight:800;padding:3px 8px;border-radius:7px;letter-spacing:.4px}
+.pb-sale{background:var(--red);color:#fff}
+.pb-new{background:var(--g3);color:#fff}
+.pb-hot{background:var(--amber2);color:#fff}
+.pcard-body{padding:11px}
+.pcard-name{font-weight:600;font-size:.87rem;line-height:1.3;margin-bottom:2px}
+.pcard-sub{font-size:.71rem;color:var(--text3);margin-bottom:9px}
+.pcard-foot{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.pcard-price{font-family:'Baloo 2',cursive;font-size:1.05rem;font-weight:800;color:var(--g2)}
+.pcard-old{font-size:.7rem;color:var(--text3);text-decoration:line-through}
+.qctrl{display:flex;align-items:center;gap:4px}
+.qbtn{width:28px;height:28px;border-radius:8px;border:1.5px solid var(--bdr);background:var(--surf);color:var(--text);font-size:1rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .12s;font-family:'Inter',sans-serif}
+.qbtn.plus{background:var(--g3);color:#fff;border-color:var(--g3)}
+.qbtn.plus:hover{background:var(--g2)}
+.qbtn.minus:hover{background:var(--surf3)}
+.qbtn.add{width:auto;padding:0 11px;font-size:.78rem;font-weight:700;letter-spacing:.2px}
+.qn{font-size:.86rem;font-weight:700;min-width:17px;text-align:center}
+
+/* SKELETON */
+.skel{background:linear-gradient(90deg,#ececec 25%,#e0e0e0 50%,#ececec 75%);background-size:200% 100%;animation:shim 1.4s infinite;border-radius:var(--r)}
+@keyframes shim{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.skel-h{height:260px}
+
+/* OVERLAY */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(5px);z-index:400;display:none;align-items:center;justify-content:center}
+.ov.open{display:flex}
+.modal{background:var(--surf);border-radius:22px;width:400px;max-width:94vw;box-shadow:0 24px 64px rgba(0,0,0,.25);overflow:hidden;animation:pop .25s cubic-bezier(.34,1.56,.64,1)}
+@keyframes pop{from{transform:scale(.88);opacity:0}to{transform:scale(1);opacity:1}}
+.mh{background:linear-gradient(135deg,var(--g1),var(--g2));padding:1.4rem 1.5rem;display:flex;align-items:center;justify-content:space-between}
+.mh h2{font-family:'Baloo 2',cursive;color:#fff;font-size:1.25rem;font-weight:800}
+.mh p{color:rgba(255,255,255,.6);font-size:.78rem;margin-top:2px}
+.mclose{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.12);border:none;color:#fff;font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s;flex-shrink:0}
+.mclose:hover{background:rgba(255,255,255,.22)}
+.mb{padding:1.4rem}
+.tabs{display:flex;gap:4px;background:var(--surf2);padding:4px;border-radius:10px;margin-bottom:1.1rem}
+.tab{flex:1;padding:8px;border-radius:8px;border:none;font-size:.84rem;font-weight:600;cursor:pointer;background:none;color:var(--text3);font-family:'Inter',sans-serif;transition:all .15s}
+.tab.active{background:var(--surf);color:var(--g2);box-shadow:0 1px 6px rgba(0,0,0,.08)}
+.fg{margin-bottom:13px}
+.fg label{display:block;font-size:.76rem;font-weight:600;color:var(--text2);margin-bottom:4px}
+.fg input{width:100%;padding:10px 13px;border:1.5px solid var(--bdr);border-radius:10px;font-size:.88rem;font-family:'Inter',sans-serif;outline:none;color:var(--text);transition:border .15s;background:var(--surf)}
+.fg input:focus{border-color:var(--g3)}
+.bsub{width:100%;padding:12px;background:linear-gradient(135deg,var(--g3),var(--g2));color:#fff;border:none;border-radius:11px;font-size:.93rem;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;margin-top:3px;transition:opacity .15s,transform .1s;box-shadow:0 4px 14px rgba(18,102,51,.32)}
+.bsub:hover{opacity:.92;transform:translateY(-1px)}
+.bsub:disabled{opacity:.6;cursor:not-allowed;transform:none}
+.amsg{font-size:.78rem;text-align:center;margin-top:9px;color:var(--red);min-height:17px}
+.amsg.ok{color:var(--g3)}
+
+/* CART DRAWER */
+.cov{position:fixed;inset:0;background:rgba(0,0,0,.5);backdrop-filter:blur(4px);z-index:500;display:none;justify-content:flex-end}
+.cov.open{display:flex}
+.cdrawer{width:380px;max-width:100vw;background:var(--surf);box-shadow:-6px 0 36px rgba(0,0,0,.15);display:flex;flex-direction:column;transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0,.2,1)}
+.cdrawer.open{transform:translateX(0)}
+.ch{background:linear-gradient(135deg,var(--g1),var(--g2));padding:1.15rem 1.3rem;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.ch h2{font-family:'Baloo 2',cursive;color:#fff;font-size:1.15rem;font-weight:800}
+.ch span{color:rgba(255,255,255,.65);font-size:.78rem}
+.citems{flex:1;overflow-y:auto;padding:.9rem}
+.cempty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--text3);gap:7px}
+.cempty .ei{font-size:2.5rem}
+.citem{display:flex;align-items:center;gap:9px;padding:9px;border-radius:12px;border:1px solid var(--bdr);margin-bottom:7px;background:var(--surf2)}
+.citem-em{font-size:1.9rem;flex-shrink:0;width:42px;text-align:center}
+.citem-info{flex:1}
+.citem-name{font-size:.83rem;font-weight:600}
+.citem-price{font-size:.76rem;color:var(--g3);font-weight:600}
+.citem-qty{display:flex;align-items:center;gap:4px}
+.cqb{width:26px;height:26px;border-radius:7px;border:1.5px solid var(--bdr);background:var(--surf);font-size:.88rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .12s;font-family:'Inter',sans-serif}
+.cqb.cp{background:var(--g3);color:#fff;border-color:var(--g3)}.cqb.cp:hover{background:var(--g2)}
+.cqb.cm:hover{background:var(--surf3)}
+.cqn{font-size:.83rem;font-weight:700;min-width:17px;text-align:center}
+.cfoot{padding:.9rem 1.3rem;border-top:1px solid var(--bdr);flex-shrink:0}
+.ctrow{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.ctlbl{font-size:.86rem;color:var(--text2)}
+.ctval{font-family:'Baloo 2',cursive;font-size:1.25rem;font-weight:800;color:var(--g2)}
+.btnco{width:100%;padding:13px;background:linear-gradient(135deg,var(--g3),var(--g2));color:#fff;border:none;border-radius:12px;font-size:.92rem;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;display:flex;align-items:center;justify-content:center;gap:7px;transition:opacity .15s,transform .1s;box-shadow:0 4px 16px rgba(18,102,51,.32)}
+.btnco:hover{opacity:.9;transform:translateY(-1px)}
+.btnco:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+/* LOGIN GATE */
+.lgate{background:linear-gradient(135deg,#f3e8ff,#ede0ff);border:1.5px solid #c0a0f0;border-radius:12px;padding:.9rem;margin-bottom:9px;text-align:center}
+.lgate p{font-size:.8rem;color:#5C2D91;font-weight:500;margin-bottom:7px}
+.lgate button{background:#5C2D91;color:#fff;border:none;border-radius:8px;padding:7px 16px;font-size:.8rem;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;transition:opacity .15s}
+.lgate button:hover{opacity:.88}
+
+/* PAYMENT METHODS */
+.payment-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:15px}
+.payment-card{background:var(--surf);border:2px solid var(--bdr);border-radius:14px;padding:14px;text-align:center;cursor:pointer;transition:all .2s}
+.payment-card:hover{border-color:var(--g3);box-shadow:0 4px 12px rgba(18,102,51,.15)}
+.payment-card.active{border-color:var(--g3);background:var(--surf3)}
+.pm-icon{font-size:2.2rem;margin-bottom:6px}
+.pm-name{font-size:.85rem;font-weight:700;color:var(--text);margin-bottom:2px}
+.pm-sub{font-size:.7rem;color:var(--text3)}
+
+/* PAY MODAL */
+.pay-modal{width:440px}
+.pitems{max-height:190px;overflow-y:auto;margin-bottom:12px}
+.pi{display:flex;justify-content:space-between;align-items:center;font-size:.83rem;padding:6px 0;border-bottom:1px solid var(--bdr)}
+.pi:last-child{border-bottom:none}
+.ptot{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;background:var(--surf2);border-radius:10px;margin-bottom:13px}
+.ptl{font-size:.88rem;font-weight:600}
+.ptv{font-family:'Baloo 2',cursive;font-size:1.2rem;font-weight:800;color:var(--g3)}
+.btnkh{width:100%;padding:13px;background:linear-gradient(135deg,var(--g3),var(--g2));color:#fff;border:none;border-radius:11px;font-size:.92rem;font-weight:800;cursor:pointer;font-family:'Inter',sans-serif;display:flex;align-items:center;justify-content:center;gap:7px;transition:opacity .15s,transform .1s;box-shadow:0 4px 16px rgba(18,102,51,.32);margin-bottom:7px}
+.btnkh:hover{opacity:.88;transform:translateY(-1px)}
+.btnkh:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.pnote{font-size:.71rem;color:var(--text3);text-align:center}
+.psuc{text-align:center;padding:1.4rem 0}
+.psuc .si{font-size:3rem;margin-bottom:8px}
+.psuc h3{font-family:'Baloo 2',cursive;font-size:1.15rem;font-weight:800;margin-bottom:5px}
+.psuc p{font-size:.81rem;color:var(--text2)}
+.oid{font-family:'Inter',sans-serif;font-size:.68rem;color:var(--text3);background:rgba(0,0,0,.06);padding:2px 8px;border-radius:5px;display:inline-block;margin-top:4px}
+
+/* TOAST */
+.toast{position:fixed;bottom:1.4rem;right:1.4rem;background:var(--g1);color:#fff;padding:11px 17px;border-radius:12px;font-size:.83rem;font-weight:500;display:flex;align-items:center;gap:7px;box-shadow:0 6px 20px rgba(0,0,0,.2);z-index:900;transform:translateY(60px);opacity:0;transition:all .3s cubic-bezier(.34,1.56,.64,1);pointer-events:none;max-width:290px}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.success .ti{color:var(--g5)}
+.toast.error .ti{color:var(--red)}
+
+@media(max-width:700px){
+  .hero{grid-template-columns:1fr}
+  .hero-side{flex-direction:row}
+  nav .nav-search{display:none}
+  .cdrawer{width:100%}
+  .modal,.pay-modal{width:96vw}
+  .hero-main h1{font-size:1.8rem}
+  .payment-grid{grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="logo">
+    <div class="logo-box">🛒</div>
+    <div class="logo-text">
+      <strong>Hamro Bajar</strong>
+      <small>हाम्रो बजार</small>
+    </div>
+  </a>
+  <div class="nav-search">
+    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <input type="text" placeholder="Search products…" id="searchInput" oninput="filterProducts()">
+  </div>
+  <div class="nav-right" id="navRight">
+    <button class="nbtn nbtn-ghost" onclick="openAuth('login')">Login</button>
+    <button class="nbtn nbtn-amber" onclick="openAuth('register')">Register</button>
+    <button class="nbtn nbtn-ghost" onclick="openCartDrawer()">🛒 <span class="cc" id="cartCount">0</span></button>
+  </div>
+</nav>
+
+<!-- CATS -->
+<div class="cats-bar">
+  <div class="cats-inner">
+    <div class="cat active" onclick="filterCat('all',this)">🌿 All</div>
+    <div class="cat" onclick="filterCat('Vegetables',this)">🥦 Vegetables</div>
+    <div class="cat" onclick="filterCat('Fruits',this)">🍎 Fruits</div>
+    <div class="cat" onclick="filterCat('Dairy',this)">🥛 Dairy</div>
+    <div class="cat" onclick="filterCat('Grains',this)">🌾 Grains</div>
+    <div class="cat" onclick="filterCat('Meat',this)">🍖 Meat</div>
+    <div class="cat" onclick="filterCat('Household',this)">🏠 Household</div>
+  </div>
+</div>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-main">
+    <div class="htag">🇳🇵 Nepal's Marketplace</div>
+    <h1>Fresh Picks.<br><em>Fair Prices.</em></h1>
+    <p>Shop local produce and trusted brands. Multi-gateway payments, secure accounts, and fast delivery — all in one place.</p>
+    <div class="hstats">
+      <div class="hst"><div class="n" id="statProd">—</div><div class="l">Products</div></div>
+      <div class="hst"><div class="n">100%</div><div class="l">Local</div></div>
+      <div class="hst"><div class="n">🇳🇵</div><div class="l">All Payments</div></div>
+    </div>
+  </div>
+  <div class="hero-side">
+    <div class="hero-card" onclick="openAuth('login')">
+      <div class="hci g">👤</div>
+      <div class="hct"><strong>Login / Register</strong><span>Access your account</span></div>
+    </div>
+    <div class="hero-card" onclick="openCartDrawer()">
+      <div class="hci a">🧾</div>
+      <div class="hct"><strong>View Cart</strong><span>Review & pay securely</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- PRODUCTS -->
+<div class="content">
+  <div class="sec-head">
+    <div class="sec-title">🛍️ <span>Products</span></div>
+    <span style="font-size:.82rem;color:var(--text3)" id="prodCount">Loading…</span>
+  </div>
+  <div class="pgrid" id="pgrid">
+    <div class="skel skel-h"></div><div class="skel skel-h"></div>
+    <div class="skel skel-h"></div><div class="skel skel-h"></div>
+    <div class="skel skel-h"></div><div class="skel skel-h"></div>
+  </div>
+</div>
+
+<!-- AUTH MODAL -->
+<div class="ov" id="authOv" onclick="closeAuthBg(event)">
+  <div class="modal">
+    <div class="mh">
+      <div><h2 id="authTitle">Welcome Back</h2><p id="authSub">Login to your account</p></div>
+      <button class="mclose" onclick="closeAuth()">✕</button>
+    </div>
+    <div class="mb">
+      <div class="tabs">
+        <button class="tab active" id="tLogin" onclick="switchTab('login')">Login</button>
+        <button class="tab" id="tReg" onclick="switchTab('register')">Register</button>
+      </div>
+      <div id="fLogin">
+        <div class="fg"><label>Email</label><input type="email" id="lEmail" placeholder="you@example.com"></div>
+        <div class="fg"><label>Password</label><input type="password" id="lPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"></div>
+        <button class="bsub" id="btnLogin" onclick="doLogin()">Login to Hamro Bajar</button>
+      </div>
+      <div id="fReg" style="display:none">
+        <div class="fg"><label>Full Name</label><input type="text" id="rName" placeholder="Your name"></div>
+        <div class="fg"><label>Email</label><input type="email" id="rEmail" placeholder="you@example.com"></div>
+        <div class="fg"><label>Password</label><input type="password" id="rPass" placeholder="Min. 6 characters" onkeydown="if(event.key==='Enter')doRegister()"></div>
+        <button class="bsub" id="btnReg" onclick="doRegister()">Create Account</button>
+      </div>
+      <div class="amsg" id="authMsg"></div>
+    </div>
+  </div>
+</div>
+
+<!-- CART DRAWER -->
+<div class="cov" id="cartOv" onclick="closeCartBg(event)">
+  <div class="cdrawer" id="cdrawer">
+    <div class="ch">
+      <div><h2>Your Cart</h2><span id="cartLbl">0 items</span></div>
+      <button class="mclose" onclick="closeCart()">✕</button>
+    </div>
+    <div class="citems" id="citems">
+      <div class="cempty"><div class="ei">🛒</div><p>Your cart is empty</p></div>
+    </div>
+    <div class="cfoot">
+      <div id="lgateEl" style="display:none">
+        <div class="lgate">
+          <p>🔒 Login required to checkout & pay</p>
+          <button onclick="closeCart();openAuth('login')">Login to Continue</button>
+        </div>
+      </div>
+      <div class="ctrow">
+        <span class="ctlbl">Total</span>
+        <span class="ctval" id="cartTotal">रू 0</span>
+      </div>
+      <button class="btnco" id="btnCO" onclick="doCheckout()" disabled>
+        🇳🇵 Proceed to Payment
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- PAY MODAL -->
+<div class="ov" id="payOv" onclick="closePayBg(event)">
+  <div class="modal pay-modal">
+    <div class="mh">
+      <div><h2>Choose Payment Method</h2><p>Select your preferred payment gateway</p></div>
+      <button class="mclose" onclick="closePay()">✕</button>
+    </div>
+    <div class="mb" id="payBody"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"><span class="ti">✓</span><span id="toastMsg"></span></div>
+
+<script src="firebase-config.js"></script>
+<script>
+let fbReady = false;
+let auth, db;
+
+try {
+  firebase.initializeApp(FIREBASE_CONFIG);
+  auth = firebase.auth();
+  db = firebase.firestore();
+  fbReady = true;
+} catch(e) { console.warn('Firebase not configured — demo mode active'); }
+
+// STATE
+let currentUser = null;
+let allProducts = [];
+let filteredProducts = [];
+let cart = {};
+let activeCategory = 'all';
+let searchQuery = '';
+let selectedPaymentGateway = null;
+
+// AUTH LISTENER
+if (fbReady) {
+  auth.onAuthStateChanged(user => {
+    currentUser = user;
+    updateNavUI();
+    renderCart();
+  });
+} else {
+  updateNavUI();
+}
+
+function updateNavUI() {
+  const nr = document.getElementById('navRight');
+  const cnt = cartCount();
+  if (currentUser) {
+    const initials = (currentUser.displayName || currentUser.email || '?').slice(0,2).toUpperCase();
+    const name = (currentUser.displayName || currentUser.email || '').split('@')[0];
+    nr.innerHTML = `
+      <div class="nav-user">
+        <div class="avatar">${initials}</div>
+        <span style="color:rgba(255,255,255,.82);font-size:.8rem;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${name}</span>
+      </div>
+      <button class="nbtn nbtn-ghost" onclick="doLogout()" style="font-size:.78rem">Logout</button>
+      <button class="nbtn nbtn-amber" onclick="openCartDrawer()">🛒 <span class="cc" id="cartCount">${cnt}</span></button>
+    `;
+  } else {
+    nr.innerHTML = `
+      <button class="nbtn nbtn-ghost" onclick="openAuth('login')">Login</button>
+      <button class="nbtn nbtn-amber" onclick="openAuth('register')">Register</button>
+      <button class="nbtn nbtn-ghost" onclick="openCartDrawer()">🛒 <span class="cc" id="cartCount">${cnt}</span></button>
+    `;
+  }
+}
+
+// LOAD PRODUCTS
+async function loadProducts() {
+  if (fbReady) {
+    try {
+      db.collection('items').onSnapshot(snap => {
+        allProducts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        document.getElementById('statProd').textContent = allProducts.length + '+';
+        applyFilters();
+      });
+      return;
+    } catch(e) {}
+  }
+  allProducts = demoProducts();
+  document.getElementById('statProd').textContent = allProducts.length + '+';
+  applyFilters();
+}
+
+function demoProducts() {
+  return [
+    {id:'p1',name:'Fresh Spinach',price:45,oldPrice:60,category:'Vegetables',emoji:'🥬',badge:'sale'},
+    {id:'p2',name:'Organic Tomatoes',price:80,category:'Vegetables',emoji:'🍅',badge:'new'},
+    {id:'p3',name:'Red Capsicum',price:120,category:'Vegetables',emoji:'🫑',badge:null},
+    {id:'p4',name:'Sweet Corn',price:35,category:'Vegetables',emoji:'🌽',badge:null},
+    {id:'p5',name:'Alphonso Mango',price:180,oldPrice:220,category:'Fruits',emoji:'🥭',badge:'sale'},
+    {id:'p6',name:'Bananas',price:60,category:'Fruits',emoji:'🍌',badge:null},
+    {id:'p7',name:'Red Apple',price:140,category:'Fruits',emoji:'🍎',badge:'new'},
+    {id:'p8',name:'Watermelon',price:90,category:'Fruits',emoji:'🍉',badge:null},
+    {id:'p9',name:'Full Cream Milk',price:90,category:'Dairy',emoji:'🥛',badge:null},
+    {id:'p10',name:'Desi Ghee',price:420,oldPrice:500,category:'Dairy',emoji:'🧈',badge:'hot'},
+    {id:'p11',name:'Paneer',price:220,category:'Dairy',emoji:'🧀',badge:null},
+    {id:'p12',name:'Basmati Rice',price:650,oldPrice:720,category:'Grains',emoji:'🌾',badge:'hot'},
+    {id:'p13',name:'Whole Wheat Flour',price:180,category:'Grains',emoji:'🫙',badge:null},
+    {id:'p14',name:'Chicken Curry Cut',price:320,oldPrice:380,category:'Meat',emoji:'🍗',badge:'sale'},
+    {id:'p15',name:'Floor Cleaner',price:140,category:'Household',emoji:'🧴',badge:null},
+    {id:'p16',name:'Dish Soap',price:75,category:'Household',emoji:'🫧',badge:null},
+  ];
+}
+
+// FILTER
+function filterCat(cat, el) {
+  activeCategory = cat;
+  document.querySelectorAll('.cat').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  applyFilters();
+}
+function filterProducts() {
+  searchQuery = document.getElementById('searchInput').value.toLowerCase();
+  applyFilters();
+}
+function applyFilters() {
+  filteredProducts = allProducts.filter(p => {
+    const mc = activeCategory === 'all' || p.category === activeCategory;
+    const ms = !searchQuery || p.name.toLowerCase().includes(searchQuery);
+    return mc && ms;
+  });
+  renderProducts();
+  document.getElementById('prodCount').textContent = filteredProducts.length + ' items found';
+}
+
+// RENDER PRODUCTS
+function renderProducts() {
+  const g = document.getElementById('pgrid');
+  if (!filteredProducts.length) {
+    g.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:3rem 1rem;color:var(--text3)"><div style="font-size:2.5rem;margin-bottom:8px">🔍</div><p>No products found</p></div>`;
+    return;
+  }
+  g.innerHTML = filteredProducts.map(p => {
+    const qty = cart[p.id]?.qty || 0;
+    const badge = p.badge ? `<div class="pb pb-${p.badge}">${p.badge==='sale'?'🔥 SALE':p.badge==='new'?'✨ NEW':'⭐ HOT'}</div>` : '';
+    const em = p.emoji || '🛒';
+    const qtyHtml = qty > 0
+      ? `<button class="qbtn minus" onclick="changeQty('${p.id}',-1)">−</button><span class="qn">${qty}</span><button class="qbtn plus" onclick="changeQty('${p.id}',1)">+</button>`
+      : `<button class="qbtn plus add" onclick="changeQty('${p.id}',1)">+ Add</button>`;
+    return `<div class="pcard">
+      <div class="pcard-img">${badge}${em.startsWith('http')?`<img src="${em}" style="width:78%;height:78%;object-fit:cover;border-radius:8px">`:`<span>${em}</span>`}</div>
+      <div class="pcard-body">
+        <div class="pcard-name">${p.name}</div>
+        <div class="pcard-sub">${p.category||''}${p.unit?' · '+p.unit:''}</div>
+        <div class="pcard-foot">
+          <div><div class="pcard-price">रू ${p.price}</div>${p.oldPrice?`<div class="pcard-old">रू ${p.oldPrice}</div>`:''}</div>
+          <div class="qctrl">${qtyHtml}</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// QTY / CART
+function changeQty(id, delta) {
+  const prod = allProducts.find(p => p.id === id);
+  if (!prod) return;
+  if (!cart[id]) {
+    if (delta < 1) return;
+    cart[id] = { ...prod, qty: 0 };
+  }
+  cart[id].qty += delta;
+  if (cart[id].qty <= 0) delete cart[id];
+  updateBadge();
+  renderProducts();
+  renderCart();
+}
+function cartCount() { return Object.values(cart).reduce((s,i) => s + i.qty, 0); }
+function cartTotal() { return Object.values(cart).reduce((s,i) => s + i.price * i.qty, 0); }
+function updateBadge() { const el = document.getElementById('cartCount'); if (el) el.textContent = cartCount(); }
+
+function renderCart() {
+  const items = Object.values(cart);
+  const tot = cartTotal();
+  const tel = document.getElementById('cartTotal');
+  const lbl = document.getElementById('cartLbl');
+  const gate = document.getElementById('lgateEl');
+  const btn = document.getElementById('btnCO');
+  if (tel) tel.textContent = 'रू ' + tot;
+  if (lbl) lbl.textContent = cartCount() + ' item' + (cartCount()!==1?'s':'');
+  const ci = document.getElementById('citems');
+  if (!items.length) {
+    if (ci) ci.innerHTML = `<div class="cempty"><div class="ei">🛒</div><p>Your cart is empty</p></div>`;
+    if (btn) btn.disabled = true;
+    if (gate) gate.style.display = 'none';
+    return;
+  }
+  if (ci) ci.innerHTML = items.map(item => `
+    <div class="citem">
+      <div class="citem-em">${item.emoji||'🛒'}</div>
+      <div class="citem-info">
+        <div class="citem-name">${item.name}</div>
+        <div class="citem-price">रू ${item.price} × ${item.qty} = रू ${item.price*item.qty}</div>
+      </div>
+      <div class="citem-qty">
+        <button class="cqb cm" onclick="changeQty('${item.id}',-1)">−</button>
+        <span class="cqn">${item.qty}</span>
+        <button class="cqb cp" onclick="changeQty('${item.id}',1)">+</button>
+      </div>
+    </div>`).join('');
+  const loggedIn = !!currentUser;
+  if (gate) gate.style.display = loggedIn ? 'none' : 'block';
+  if (btn) btn.disabled = !loggedIn || tot === 0;
+}
+
+function openCartDrawer() {
+  renderCart();
+  document.getElementById('cartOv').classList.add('open');
+  setTimeout(() => document.getElementById('cdrawer').classList.add('open'), 10);
+}
+function closeCart() {
+  document.getElementById('cdrawer').classList.remove('open');
+  setTimeout(() => document.getElementById('cartOv').classList.remove('open'), 300);
+}
+function closeCartBg(e) { if (e.target === document.getElementById('cartOv')) closeCart(); }
+
+// AUTH
+function openAuth(tab) {
+  document.getElementById('authOv').classList.add('open');
+  switchTab(tab);
+  document.getElementById('authMsg').textContent = '';
+}
+function closeAuth() { document.getElementById('authOv').classList.remove('open'); }
+function closeAuthBg(e) { if (e.target === document.getElementById('authOv')) closeAuth(); }
+function switchTab(tab) {
+  const isL = tab === 'login';
+  document.getElementById('fLogin').style.display = isL ? '' : 'none';
+  document.getElementById('fReg').style.display = isL ? 'none' : '';
+  document.getElementById('tLogin').classList.toggle('active', isL);
+  document.getElementById('tReg').classList.toggle('active', !isL);
+  document.getElementById('authTitle').textContent = isL ? 'Welcome Back' : 'Create Account';
+  document.getElementById('authSub').textContent = isL ? 'Login to your account' : 'Join Hamro Bajar today';
+  document.getElementById('authMsg').textContent = '';
+}
+
+async function doLogin() {
+  if (!fbReady) { showAuthMsg('Firebase not configured — demo mode'); return; }
+  const email = document.getElementById('lEmail').value.trim();
+  const pass = document.getElementById('lPass').value;
+  if (!email || !pass) { showAuthMsg('Please fill all fields'); return; }
+  const btn = document.getElementById('btnLogin');
+  btn.disabled = true; btn.textContent = 'Logging in…';
+  try {
+    await auth.signInWithEmailAndPassword(email, pass);
+    showAuthMsg('Login successful!', true);
+    setTimeout(closeAuth, 700);
+    toast('Logged in! 👋', 'success');
+  } catch(e) { showAuthMsg(authErr(e.code)); }
+  btn.disabled = false; btn.textContent = 'Login to Hamro Bajar';
+}
+
+async function doRegister() {
+  if (!fbReady) { showAuthMsg('Firebase not configured — demo mode'); return; }
+  const name = document.getElementById('rName').value.trim();
+  const email = document.getElementById('rEmail').value.trim();
+  const pass = document.getElementById('rPass').value;
+  if (!name || !email || !pass) { showAuthMsg('Please fill all fields'); return; }
+  if (pass.length < 6) { showAuthMsg('Password must be at least 6 characters'); return; }
+  const btn = document.getElementById('btnReg');
+  btn.disabled = true; btn.textContent = 'Creating…';
+  try {
+    const cred = await auth.createUserWithEmailAndPassword(email, pass);
+    await cred.user.updateProfile({ displayName: name });
+    showAuthMsg('Account created!', true);
+    setTimeout(closeAuth, 700);
+    toast('Welcome to Hamro Bajar! 🎉', 'success');
+  } catch(e) { showAuthMsg(authErr(e.code)); }
+  btn.disabled = false; btn.textContent = 'Create Account';
+}
+
+async function doLogout() {
+  if (fbReady) await auth.signOut();
+  currentUser = null;
+  updateNavUI();
+  renderCart();
+  toast('Logged out', 'success');
+}
+
+function showAuthMsg(msg, ok=false) {
+  const el = document.getElementById('authMsg');
+  el.textContent = msg;
+  el.className = 'amsg' + (ok ? ' ok' : '');
+}
+function authErr(code) {
+  return {
+    'auth/user-not-found': 'No account with this email',
+    'auth/wrong-password': 'Incorrect password',
+    'auth/email-already-in-use': 'Email already registered',
+    'auth/invalid-email': 'Invalid email address',
+    'auth/too-many-requests': 'Too many attempts — try later',
+  }[code] || 'Something went wrong. Try again.';
+}
+
+// CHECKOUT
+function doCheckout() {
+  if (!currentUser) { openAuth('login'); return; }
+  const items = Object.values(cart);
+  if (!items.length) return;
+  openPayModal(items);
+}
+
+function openPayModal(items) {
+  const tot = cartTotal();
+  document.getElementById('payBody').innerHTML = `
+    <div style="background:linear-gradient(135deg,#f0e6ff,#e8d8ff);border:1.5px solid #c0a0f0;border-radius:12px;padding:.9rem;margin-bottom:12px;text-align:center">
+      <div style="font-size:1.6rem;margin-bottom:4px">🇳🇵</div>
+      <div style="font-size:.82rem;font-weight:600;color:#5C2D91">Order by ${currentUser.email}</div>
+    </div>
+    <div class="pitems">${items.map(i=>`<div class="pi"><span>${i.emoji} ${i.name} × ${i.qty}</span><strong>रू ${i.price*i.qty}</strong></div>`).join('')}</div>
+    <div class="ptot"><span class="ptl">Total Amount</span><span class="ptv">रू ${tot}</span></div>
+    
+    <div style="margin-bottom:14px">
+      <label style="font-size:.8rem;font-weight:600;color:var(--text2);display:block;margin-bottom:8px">Select Payment Method</label>
+      <div class="payment-grid">
+        <div class="payment-card" onclick="selectPaymentGateway('esewa',this)">
+          <div class="pm-icon">💚</div>
+          <div class="pm-name">eSewa</div>
+          <div class="pm-sub">Digital Wallet</div>
+        </div>
+        <div class="payment-card" onclick="selectPaymentGateway('khalti',this)">
+          <div class="pm-icon">💜</div>
+          <div class="pm-name">Khalti</div>
+          <div class="pm-sub">Mobile Wallet</div>
+        </div>
+        <div class="payment-card" onclick="selectPaymentGateway('imepay',this)">
+          <div class="pm-icon">🔵</div>
+          <div class="pm-name">IME Pay</div>
+          <div class="pm-sub">Wallet</div>
+        </div>
+        <div class="payment-card" onclick="selectPaymentGateway('fonepay',this)">
+          <div class="pm-icon">📱</div>
+          <div class="pm-name">Fonepay</div>
+          <div class="pm-sub">Bank Network</div>
+        </div>
+        <div class="payment-card" onclick="selectPaymentGateway('connectips',this)">
+          <div class="pm-icon">🏦</div>
+          <div class="pm-name">ConnectIPS</div>
+          <div class="pm-sub">Direct Transfer</div>
+        </div>
+      </div>
+    </div>
+    
+    <button class="btnkh" id="payBtn" onclick="proceedToPayment(${tot})" disabled>
+      Select Payment Method
+    </button>
+    <div class="pnote">🔒 All payments are secure and encrypted</div>
+  `;
+  document.getElementById('payOv').classList.add('open');
+}
+
+function selectPaymentGateway(gateway, el) {
+  selectedPaymentGateway = gateway;
+  document.querySelectorAll('.payment-card').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('payBtn').disabled = false;
+  const gateways = { esewa: 'eSewa', khalti: 'Khalti', imepay: 'IME Pay', fonepay: 'Fonepay', connectips: 'ConnectIPS' };
+  document.getElementById('payBtn').textContent = `🇳🇵 Pay via ${gateways[gateway]}`;
+}
+
+function proceedToPayment(amount) {
+  if (!selectedPaymentGateway) { toast('Please select a payment method', 'error'); return; }
+  const btn = document.getElementById('payBtn');
+  btn.disabled = true;
+  btn.textContent = 'Processing…';
+  
+  // Call Cloud Function
+  firebase.functions().httpsCallable('verifyPayment')({
+    gateway: selectedPaymentGateway,
+    amount: amount,
+    items: Object.values(cart)
+  }).then(result => {
+    showSuccess(result.data.orderId, amount);
+  }).catch(error => {
+    toast('Payment failed: ' + error.message, 'error');
+    btn.disabled = false;
+    btn.textContent = '🇳🇵 Try Again';
+  });
+}
+
+function closePay() { document.getElementById('payOv').classList.remove('open'); }
+function closePayBg(e) { if (e.target === document.getElementById('payOv')) closePay(); }
+
+function showSuccess(oid, amount) {
+  cart = {};
+  updateBadge();
+  renderCart();
+  renderProducts();
+  document.getElementById('payBody').innerHTML = `
+    <div class="psuc">
+      <div class="si">✅</div>
+      <h3 style="color:var(--g2)">Order Placed!</h3>
+      <p>Payment of <strong>रू ${amount}</strong> confirmed</p>
+      <div class="oid">Order: ${oid}</div>
+    </div>
+    <div style="background:linear-gradient(135deg,#d4f5e5,#e8f8ee);border:1.5px solid var(--g4);border-radius:12px;padding:1rem;margin-bottom:12px;text-align:center">
+      <div style="font-size:1.4rem;margin-bottom:4px">📦</div>
+      <div style="font-size:.82rem;font-weight:700;color:var(--g2)">Your order is confirmed!</div>
+      <div style="font-size:.75rem;color:var(--g3);margin-top:3px">Our team will deliver soon</div>
+    </div>
+    <button class="btnkh" style="background:linear-gradient(135deg,var(--g3),var(--g2))" onclick="closePay();closeCart()">Continue Shopping</button>
+  `;
+  toast('🎉 Order placed successfully!', 'success');
+}
+
+// TOAST
+let toastTmr;
+function toast(msg, type='success') {
+  const el = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  el.querySelector('.ti').textContent = type === 'success' ? '✓' : '✕';
+  el.className = 'toast ' + type;
+  el.classList.add('show');
+  clearTimeout(toastTmr);
+  toastTmr = setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// START
+loadProducts();
+</script>
+</body>
+</html>
