@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Panel — Hamro Bajar</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<style>
+:root{
+  --g1:#071f12;--g2:#0a3d20;--g3:#126633;--g4:#1a9e54;--g5:#3dd68c;
+  --amber:#f5a623;--red:#ff4757;
+  --surf:#fff;--surf2:#f4f7f5;--surf3:#e8f2ec;
+  --bdr:rgba(0,0,0,0.08);--text:#111;--text2:#555;--text3:#999;
+  --r:14px;--sh:0 4px 20px rgba(0,0,0,0.07);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',sans-serif;background:var(--surf2);color:var(--text);min-height:100vh}
+
+/* NAV */
+nav{
+  background:linear-gradient(135deg,var(--g1) 0%,var(--g2) 55%,#0c4a26 100%);
+  height:60px;display:flex;align-items:center;padding:0 1.5rem;gap:12px;
+  position:sticky;top:0;z-index:200;border-bottom:1px solid rgba(255,255,255,0.06);
+  box-shadow:0 2px 20px rgba(0,0,0,0.3);
+}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+.logo-box{width:36px;height:36px;background:linear-gradient(135deg,var(--amber),#e07800);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0}
+.logo-text{display:flex;flex-direction:column;gap:1px}
+.logo-text strong{font-family:'Baloo 2',cursive;font-size:1rem;font-weight:800;color:#fff;line-height:1}
+.logo-text small{font-size:.5rem;color:rgba(255,255,255,.5)}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:7px}
+.nbtn{padding:8px 16px;border-radius:8px;border:none;cursor:pointer;font-size:.82rem;font-weight:600;font-family:'Inter',sans-serif;transition:all .15s}
+.nbtn-ghost{background:rgba(255,255,255,.1);color:#fff}
+.nbtn-ghost:hover{background:rgba(255,255,255,.18)}
+.nbtn-amber{background:linear-gradient(135deg,var(--amber),#e07800);color:#000;font-weight:700}
+.nbtn-amber:hover{opacity:.9}
+
+/* CONTAINER */
+.container{max-width:1000px;margin:0 auto;padding:2rem 1.5rem}
+
+/* SECTION */
+.section{background:var(--surf);border-radius:var(--r);border:1px solid var(--bdr);padding:2rem;margin-bottom:2rem;box-shadow:var(--sh)}
+.section h2{font-family:'Baloo 2',cursive;font-size:1.4rem;font-weight:800;margin-bottom:1.5rem;color:var(--g2)}
+
+/* FORM */
+.form-group{margin-bottom:1.2rem}
+.form-group label{display:block;font-size:.85rem;font-weight:600;color:var(--text2);margin-bottom:6px}
+.form-group input,.form-group select,.form-group textarea{
+  width:100%;padding:11px 13px;border:1.5px solid var(--bdr);border-radius:10px;
+  font-size:.88rem;font-family:'Inter',sans-serif;color:var(--text);outline:none;transition:border .15s;
+  background:var(--surf);
+}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--g3)}
+.form-group textarea{resize:vertical;min-height:80px}
+
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+
+.btn{padding:12px 20px;border:none;border-radius:10px;font-size:.9rem;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.btn-primary{background:linear-gradient(135deg,var(--g3),var(--g2));color:#fff;box-shadow:0 4px 14px rgba(18,102,51,.32)}
+.btn-primary:hover{opacity:.9;transform:translateY(-1px)}
+.btn-danger{background:var(--red);color:#fff}
+.btn-danger:hover{opacity:.88}
+
+/* TABLE */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin-top:1rem}
+table th{background:var(--surf2);padding:12px;text-align:left;font-size:.82rem;font-weight:700;color:var(--text2)}
+table td{padding:12px;border-bottom:1px solid var(--bdr);font-size:.82rem}
+table tr:hover{background:var(--surf3)}
+
+/* MESSAGE */
+.msg{padding:12px 15px;border-radius:10px;font-size:.85rem;margin-bottom:1.2rem}
+.msg.success{background:#d4f5e5;color:var(--g2);border:1px solid var(--g4)}
+.msg.error{background:#ffe8e8;color:var(--red);border:1px solid var(--red)}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:1000}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surf);border-radius:16px;width:90%;max-width:500px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal-header{background:linear-gradient(135deg,var(--g1),var(--g2));padding:1.2rem 1.5rem;display:flex;align-items:center;justify-content:space-between}
+.modal-header h3{color:#fff;font-family:'Baloo 2',cursive;font-size:1.1rem;font-weight:800}
+.modal-close{width:30px;height:30px;background:rgba(255,255,255,.2);border:none;color:#fff;cursor:pointer;border-radius:50%;font-size:1.2rem;transition:background .15s}
+.modal-close:hover{background:rgba(255,255,255,.3)}
+.modal-body{padding:1.5rem}
+
+/* TOAST */
+.toast{position:fixed;bottom:1.5rem;right:1.5rem;background:var(--g1);color:#fff;padding:12px 18px;border-radius:10px;font-size:.85rem;font-weight:500;box-shadow:0 6px 20px rgba(0,0,0,.2);z-index:1001;transform:translateX(400px);transition:all .3s;pointer-events:none}
+.toast.show{transform:translateX(0)}
+.toast.error{background:var(--red)}
+
+@media(max-width:600px){
+  .form-row{grid-template-columns:1fr}
+  .container{padding:1rem}
+  .section{padding:1.5rem}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="index.html" class="logo">
+    <div class="logo-box">🛒</div>
+    <div class="logo-text">
+      <strong>Hamro Bajar</strong>
+      <small>Admin</small>
+    </div>
+  </a>
+  <div class="nav-right">
+    <button class="nbtn nbtn-ghost" onclick="showLoginModal()">Login</button>
+    <button class="nbtn nbtn-amber" onclick="goToShop()">🏪 View Shop</button>
+  </div>
+</nav>
+
+<!-- CONTAINER -->
+<div class="container">
+  <!-- LOGIN SECTION -->
+  <div id="loginSection" class="section" style="max-width:400px;margin:3rem auto">
+    <h2 style="text-align:center">Admin Login</h2>
+    <div class="form-group">
+      <label>Admin Password</label>
+      <input type="password" id="adminPass" placeholder="Enter admin password" onkeydown="if(event.key==='Enter')adminLogin()">
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick="adminLogin()">Login to Admin Panel</button>
+    <div id="loginMsg" class="msg" style="display:none;margin-top:12px"></div>
+  </div>
+
+  <!-- ADMIN DASHBOARD (Hidden until logged in) -->
+  <div id="adminPanel" style="display:none">
+    <!-- ADD PRODUCT -->
+    <div class="section">
+      <h2>➕ Add New Product</h2>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Product Name</label>
+          <input type="text" id="pName" placeholder="e.g., Fresh Spinach">
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          <select id="pCat">
+            <option value="Vegetables">Vegetables</option>
+            <option value="Fruits">Fruits</option>
+            <option value="Dairy">Dairy</option>
+            <option value="Grains">Grains</option>
+            <option value="Meat">Meat</option>
+            <option value="Household">Household</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Price (रू)</label>
+          <input type="number" id="pPrice" placeholder="100" min="1">
+        </div>
+        <div class="form-group">
+          <label>Original Price (Optional)</label>
+          <input type="number" id="pOldPrice" placeholder="120" min="1">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Emoji Icon</label>
+        <input type="text" id="pEmoji" placeholder="🥬" value="🛒" maxlength="2">
+      </div>
+      <div class="form-group">
+        <label>Badge (Optional)</label>
+        <select id="pBadge">
+          <option value="">None</option>
+          <option value="sale">Sale</option>
+          <option value="new">New</option>
+          <option value="hot">Hot</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" style="width:100%" onclick="addProduct()">Add Product</button>
+      <div id="addMsg" class="msg" style="display:none;margin-top:12px"></div>
+    </div>
+
+    <!-- PRODUCTS LIST -->
+    <div class="section">
+      <h2>📦 Products List</h2>
+      <div class="table-wrap">
+        <table id="productsTable">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Category</th>
+              <th>Price</th>
+              <th>Badge</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="pTableBody">
+            <tr><td colspan="5" style="text-align:center;color:var(--text3)">Loading products...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ORDERS LIST -->
+    <div class="section">
+      <h2>📋 Recent Orders</h2>
+      <div class="table-wrap">
+        <table id="ordersTable">
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Customer</th>
+              <th>Amount</th>
+              <th>Gateway</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="oTableBody">
+            <tr><td colspan="5" style="text-align:center;color:var(--text3)">Loading orders...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- LOGOUT -->
+    <div style="text-align:center;margin-top:2rem">
+      <button class="btn btn-danger" onclick="adminLogout()">Logout</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script src="firebase-config.js"></script>
+<script>
+const ADMIN_PASSWORD = 'admin123';
+let fbReady = false;
+let auth, db;
+let isAdminLoggedIn = false;
+
+try {
+  firebase.initializeApp(FIREBASE_CONFIG);
+  auth = firebase.auth();
+  db = firebase.firestore();
+  fbReady = true;
+} catch(e) {
+  console.warn('Firebase not configured');
+}
+
+function adminLogin() {
+  const pass = document.getElementById('adminPass').value;
+  const msg = document.getElementById('loginMsg');
+  
+  if (!pass) {
+    showMsg(msg, 'Please enter password', 'error');
+    return;
+  }
+  
+  if (pass !== ADMIN_PASSWORD) {
+    showMsg(msg, 'Incorrect password', 'error');
+    return;
+  }
+  
+  isAdminLoggedIn = true;
+  document.getElementById('loginSection').style.display = 'none';
+  document.getElementById('adminPanel').style.display = 'block';
+  loadProducts();
+  loadOrders();
+  toast('✓ Admin logged in', 'success');
+}
+
+function adminLogout() {
+  isAdminLoggedIn = false;
+  document.getElementById('loginSection').style.display = 'block';
+  document.getElementById('adminPanel').style.display = 'none';
+  document.getElementById('adminPass').value = '';
+  toast('Logged out', 'success');
+}
+
+function showLoginModal() {
+  document.getElementById('adminPass').focus();
+}
+
+function goToShop() {
+  window.location.href = 'index.html';
+}
+
+function addProduct() {
+  if (!isAdminLoggedIn) { toast('Not authorized', 'error'); return; }
+  
+  const name = document.getElementById('pName').value.trim();
+  const category = document.getElementById('pCat').value;
+  const price = parseInt(document.getElementById('pPrice').value);
+  const oldPrice = document.getElementById('pOldPrice').value ? parseInt(document.getElementById('pOldPrice').value) : null;
+  const emoji = document.getElementById('pEmoji').value || '🛒';
+  const badge = document.getElementById('pBadge').value || null;
+  const msg = document.getElementById('addMsg');
+  
+  if (!name || !price) {
+    showMsg(msg, 'Please fill all required fields', 'error');
+    return;
+  }
+  
+  if (!fbReady) {
+    showMsg(msg, 'Firebase not configured', 'error');
+    return;
+  }
+  
+  db.collection('items').add({
+    name: name,
+    category: category,
+    price: price,
+    oldPrice: oldPrice,
+    emoji: emoji,
+    badge: badge,
+    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+  }).then(() => {
+    showMsg(msg, '✓ Product added successfully!', 'success');
+    document.getElementById('pName').value = '';
+    document.getElementById('pPrice').value = '';
+    document.getElementById('pOldPrice').value = '';
+    document.getElementById('pBadge').value = '';
+    loadProducts();
+  }).catch(e => {
+    showMsg(msg, 'Error: ' + e.message, 'error');
+  });
+}
+
+function deleteProduct(id) {
+  if (!confirm('Delete this product?')) return;
+  if (!fbReady) return;
+  
+  db.collection('items').doc(id).delete().then(() => {
+    toast('Product deleted', 'success');
+    loadProducts();
+  }).catch(e => toast('Error: ' + e.message, 'error'));
+}
+
+function loadProducts() {
+  if (!fbReady) return;
+  
+  db.collection('items').onSnapshot(snap => {
+    const tbody = document.getElementById('pTableBody');
+    if (snap.empty) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text3)">No products yet</td></tr>';
+      return;
+    }
+    
+    tbody.innerHTML = snap.docs.map(doc => {
+      const d = doc.data();
+      const badgeText = d.badge === 'sale' ? '🔥 Sale' : d.badge === 'new' ? '✨ New' : d.badge === 'hot' ? '⭐ Hot' : '—';
+      return `<tr>
+        <td>${d.emoji} ${d.name}</td>
+        <td>${d.category}</td>
+        <td>रू ${d.price}${d.oldPrice ? ' <strike style="color:var(--text3);font-size:.75rem">रू '+d.oldPrice+'</strike>' : ''}</td>
+        <td>${badgeText}</td>
+        <td><button class="btn btn-danger" style="padding:6px 12px;font-size:.75rem" onclick="deleteProduct('${doc.id}')">Delete</button></td>
+      </tr>`;
+    }).join('');
+  });
+}
+
+function loadOrders() {
+  if (!fbReady) return;
+  
+  db.collection('orders').orderBy('createdAt', 'desc').limit(10).onSnapshot(snap => {
+    const tbody = document.getElementById('oTableBody');
+    if (snap.empty) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text3)">No orders yet</td></tr>';
+      return;
+    }
+    
+    tbody.innerHTML = snap.docs.map(doc => {
+      const d = doc.data();
+      return `<tr>
+        <td style="font-family:monospace;font-size:.75rem">${doc.id.substring(0,8)}...</td>
+        <td>${d.userEmail || 'N/A'}</td>
+        <td>रू ${d.totalAmount}</td>
+        <td>${d.gateway || 'unknown'}</td>
+        <td><span style="background:var(--g4);color:#fff;padding:4px 8px;border-radius:6px;font-size:.7rem;font-weight:700">${d.status || 'pending'}</span></td>
+      </tr>`;
+    }).join('');
+  });
+}
+
+function showMsg(el, msg, type) {
+  el.textContent = msg;
+  el.className = 'msg ' + type;
+  el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 4000);
+}
+
+let toastTmr;
+function toast(msg, type='success') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast ' + (type === 'error' ? 'error' : 'success') + ' show';
+  clearTimeout(toastTmr);
+  toastTmr = setTimeout(() => el.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>
